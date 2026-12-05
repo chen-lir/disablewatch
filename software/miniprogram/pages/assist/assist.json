@@ -1,5 +1,7 @@
 {
   "navigationBarTitleText": "看见下一步",
-  "disableScroll": true,
+  "navigationBarBackgroundColor": "#fffdf8",
+  "navigationBarTextStyle": "black",
+  "backgroundColor": "#fffdf8",
   "usingComponents": {}
 }

@@ -5,14 +5,6 @@ const asr = require("../../utils/asr")
 const depth = require("../../utils/depth")
 const config = require("../../utils/config")
 
-function decorateTasks(taskId) {
-  return config.TASKS.map((item) => ({
-    id: item.id,
-    label: item.label,
-    ariaLabel: taskId === item.id ? `当前任务 ${item.label}，已选中` : `选择任务 ${item.label}`,
-  }))
-}
-
 function shortGoal(mainTask) {
   return String(mainTask || "")
     .replace(/请|帮我|一下/g, "")
@@ -43,7 +35,6 @@ function wrapTaskSpeech(decision, mainTask, speech) {
 Page({
   data: {
     statusText: "正在准备摄像头",
-    memoryNow: "还没有",
     statusLabel: "当前状态：正在准备摄像头",
     liveOn: false,
     liveLabel: "开始实时辅助",
@@ -53,38 +44,31 @@ Page({
     voiceAria: "按住说话说出需求，松开后开始识别。",
     busy: false,
     cameraReady: false,
-    taskId: "avoid_obstacle",
-    tasks: decorateTasks("avoid_obstacle"),
+    cameraStatus: "正在准备摄像头",
     question: config.taskById("avoid_obstacle").question,
     result: null,
     resultSpeech: "还没有识别结果。",
-    resultAnnouncement: "还没有识别结果。打开实时辅助或点精确确认。",
-    spokenLive: "",
+    resultAnnouncement: "",
+    resultStatus: "",
     riskClass: "",
-    riskText: "",
-    confidenceText: "",
-    obstacleText: "",
-    distanceBandText: "无法判断",
     mainTaskText: "",
-    showDebug: false,
-    debugStatus: "",
-    debugLatency: "",
-    debugProfile: "",
-    debugModel: "",
-    debugRaw: "",
-    safetyText: config.SAFETY_TEXT,
   },
 
   onLoad() {
-    this._inferring = false
+    this._inference = null
     this._timer = null
-    this._wantLive = true
+    this._wantLive = false
+    this._visible = false
+    this._frameVersion = 0
     this._lastResult = null
     this._lastSpeakAt = 0
     this._safetyShown = false
     this._recording = false
     this._voicePromise = null
     this._voicePressAt = 0
+    this._voiceStarting = false
+    this._transcribing = false
+    this._pendingConfirm = null
     this._voiceCancelBeforeStart = false
     this._resumeLive = false
     this._mainTaskText = ""
@@ -95,6 +79,7 @@ Page({
   },
 
   onShow() {
+    this._visible = true
     this.refreshSettings()
     config.saveHighlights()
     if (this._wantLive && this.data.cameraReady && !this.data.liveOn) {
@@ -103,13 +88,14 @@ Page({
   },
 
   onHide() {
-    this._wantLive = this.data.liveOn
+    this._visible = false
     this._cancelRecording(true)
     this.stopLive()
     tts.stop()
   },
 
   onUnload() {
+    this._visible = false
     this._cancelRecording(true)
     this.stopLive()
     tts.stop()
@@ -124,15 +110,23 @@ Page({
   onCameraInit() {
     this.setData({
       cameraReady: true,
+      cameraStatus: "摄像头就绪",
       statusText: "摄像头已就绪",
       statusLabel: "当前状态：摄像头已就绪",
     })
-    this.maybeShowSafetyThenStart()
+    if (!config.hasSeenSafety() && !this._safetyShown) {
+      this.onShowSafety()
+    } else if (this._visible && this._wantLive) {
+      this.startLive()
+    }
   },
 
   onCameraError() {
+    this.stopLive()
+    tts.stop()
     this.setData({
       cameraReady: false,
+      cameraStatus: "摄像头不可用",
       statusText: "摄像头不可用",
       statusLabel: "当前状态：摄像头不可用",
     })
@@ -140,35 +134,27 @@ Page({
   },
 
   onCameraStop() {
-    this._wantLive = this.data.liveOn
     this.stopLive()
+    tts.stop()
+    this.setData({
+      cameraReady: false,
+      cameraStatus: "摄像头已停止",
+      statusText: "摄像头已停止",
+      statusLabel: "当前状态：摄像头已停止",
+    })
   },
 
-  maybeShowSafetyThenStart() {
-    if (this._safetyShown) {
-      if (this._wantLive) {
-        this.startLive()
-      }
-      return
-    }
+  onShowSafety() {
     this._safetyShown = true
-    const start = () => {
-      config.markSafetySeen()
-      if (this._wantLive) {
-        this.startLive()
-      }
-    }
-    if (config.hasSeenSafety()) {
-      start()
-      return
-    }
     wx.showModal({
-      title: "使用前请了解",
+      title: "使用须知",
       content: config.SAFETY_TEXT,
       showCancel: false,
       confirmText: "我知道了",
-      success: start,
-      fail: start,
+      success: (res) => {
+        if (res.confirm) config.markSafetySeen()
+      },
+      fail: () => { this._safetyShown = false },
     })
   },
 
@@ -181,8 +167,9 @@ Page({
       success: (res) => {
         if (res.authSetting && res.authSetting["scope.camera"]) {
           this.setData({
-            statusText: "已获得摄像头权限，请重新进入页面",
-            statusLabel: "当前状态：已获得摄像头权限，请重新进入页面",
+            cameraStatus: "正在准备摄像头",
+            statusText: "正在准备摄像头",
+            statusLabel: "当前状态：正在准备摄像头",
           })
         }
       },
@@ -190,12 +177,14 @@ Page({
   },
 
   onToggleLive() {
-    if (this._recording) {
+    if (this._recording || this._voiceStarting || this._transcribing) {
       this._cancelRecording(true)
+      this._frameVersion += 1
     }
     if (this.data.liveOn) {
       this._wantLive = false
       this.stopLive()
+      tts.stop()
       return
     }
     this._wantLive = true
@@ -212,6 +201,7 @@ Page({
     }
     const skipImmediate = Boolean(options && options.skipImmediate)
     const hunting = shortGoal(this._mainTaskText || this.data.mainTaskText)
+    this._lastResult = null
     this.setData({
       liveOn: true,
       liveLabel: "停止实时辅助",
@@ -228,46 +218,54 @@ Page({
   },
 
   stopLive() {
+    this._frameVersion += 1
+    this._pendingConfirm = null
     if (this._timer) {
       clearInterval(this._timer)
       this._timer = null
-    }
-    if (!this.data.liveOn && this.data.statusText !== "实时辅助中") {
-      this.setData({
-        liveOn: false,
-        liveLabel: "开始实时辅助",
-        liveAria: "开始实时辅助",
-      })
-      return
     }
     this.setData({
       liveOn: false,
       liveLabel: "开始实时辅助",
       liveAria: "开始实时辅助",
-      statusText: this._inferring ? "正在识别" : "已停止",
-      statusLabel: this._inferring ? "当前状态：正在识别" : "当前状态：已停止",
+      busy: false,
+      statusText: "已停止",
+      statusLabel: "当前状态：已停止",
+      resultStatus: this.data.result ? "上次识别结果" : "",
     })
   },
 
   onPreciseConfirm() {
-    if (this._recording) {
+    return this._confirmWithFrame()
+  },
+
+  _confirmWithFrame(spokenText = "", question = this.data.question) {
+    if (!this._visible || this._recording || this._voiceStarting || this._transcribing || this.data.busy) {
       return
     }
-    this.captureAndInfer("precise")
+    if (this._inference) {
+      this._pendingConfirm = { spokenText, question }
+      this.setData({
+        busy: true,
+        statusText: "正在精确确认",
+        statusLabel: "当前状态：正在精确确认",
+        resultStatus: "正在精确确认",
+      })
+      return
+    }
+    return this.captureAndInfer("precise", spokenText, question)
   },
 
   async onVoicePress() {
-    if (this._recording || this.data.busy) {
+    if (this._recording || this._voiceStarting || this._transcribing || this.data.busy) {
       return
     }
     this._voiceCancelBeforeStart = false
+    this._voiceStarting = true
     this.refreshSettings()
     const allowed = await this._ensureRecordPermission()
-    if (!allowed) {
-      return
-    }
-    if (this._voiceCancelBeforeStart) {
-      this._voiceCancelBeforeStart = false
+    this._voiceStarting = false
+    if (!allowed || this._voiceCancelBeforeStart || !this._visible) {
       return
     }
     this._resumeLive = this.data.liveOn
@@ -283,12 +281,19 @@ Page({
       voiceAria: "正在录音，松开后识别你说的话。",
       statusText: "正在录音，请说话",
       statusLabel: "当前状态：正在录音，请说话",
+      resultStatus: this.data.result ? "正在录音，请说话" : "",
     })
     wx.vibrateShort({ type: "medium" })
     try {
       this._voicePromise = asr.startPluginRecognition()
+      this._voicePromise.catch(() => {})
     } catch (error) {
       this._recording = false
+      this.setData({
+        recording: false,
+        voiceLabel: "按住说话",
+        voiceAria: "按住说话说出需求，松开后开始识别。",
+      })
       this._voiceFail(error.message || "无法开始录音")
     }
   },
@@ -299,22 +304,29 @@ Page({
       return
     }
     const held = Date.now() - (this._voicePressAt || 0)
+    const version = this._frameVersion
     this._recording = false
+    this._transcribing = true
     this.setData({
       recording: false,
       voiceLabel: "按住说话",
       voiceAria: "按住说话说出需求，松开后开始识别。",
       statusText: "正在把语音交给模型",
       statusLabel: "当前状态：正在把语音交给模型",
+      resultStatus: this.data.result ? "正在识别语音" : "",
     })
     asr.stopPluginRecognition()
     if (held < 400) {
+      this._voicePromise = null
+      this._transcribing = false
       this._voiceFail("按得太短，请按住说话后再松开。")
       return
     }
     try {
       const voice = await (this._voicePromise || Promise.reject(new Error("录音未开始")))
       this._voicePromise = null
+      if (this._inference) await this._inference
+      if (!this._visible || version !== this._frameVersion) return
       const text = String((voice && voice.text) || "").trim()
       if (!text) {
         this._voiceFail("没听清，请长按再说一次。")
@@ -322,25 +334,33 @@ Page({
       }
       this.setData({
         question: text,
-        statusText: `听到：${text}，正在帮你找`,
-        statusLabel: `当前状态：听到 ${text}，正在帮你找`,
-        spokenLive: `听到：${text}，正在帮你找`,
+        statusText: `听到：${text}`,
+        statusLabel: `当前状态：听到 ${text}`,
       })
-      await this.captureAndInfer("precise", text)
-      this._restoreAfterVoice()
+      await this.captureAndInfer("precise", text, text)
+      if (this._visible && version === this._frameVersion) this._restoreAfterVoice()
     } catch (error) {
       this._voicePromise = null
-      this._voiceFail(error.message || "没听清，请长按再说一次。")
+      if (this._visible && version === this._frameVersion) {
+        this._voiceFail(error.message || "没听清，请长按再说一次。")
+      }
+    } finally {
+      this._transcribing = false
     }
   },
 
+  onVoiceCancel() {
+    this._cancelRecording(false)
+  },
+
   _cancelRecording(silent) {
+    this._voiceCancelBeforeStart = true
+    if (silent) this._resumeLive = false
     if (!this._recording && !this._voicePromise) {
       return
     }
     this._recording = false
     this._voicePromise = null
-    this._resumeLive = silent ? false : this._resumeLive
     asr.stopPluginRecognition()
     this.setData({
       recording: false,
@@ -348,6 +368,11 @@ Page({
       voiceAria: "按住说话说出需求，松开后开始识别。",
     })
     if (!silent) {
+      this.setData({
+        statusText: "已取消录音",
+        statusLabel: "当前状态：已取消录音",
+        resultStatus: this.data.result ? "上次识别结果" : "",
+      })
       this._restoreAfterVoice()
     }
   },
@@ -412,6 +437,7 @@ Page({
     this.setData({
       statusText: speech,
       statusLabel: `当前状态：${speech}`,
+      resultStatus: this.data.result ? speech : "",
     })
     tts.speak(this.settings, speech)
     this._restoreAfterVoice()
@@ -425,27 +451,17 @@ Page({
       this.startLive({ skipImmediate: true })
       return
     }
-    if (!this.data.liveOn && !this._inferring) {
-      const hunting = shortGoal(this._mainTaskText || this.data.mainTaskText)
-      this.setData({
-        statusText: hunting ? `正在帮你找${hunting}` : "已停止",
-        statusLabel: hunting ? `当前状态：正在帮你找${hunting}` : "当前状态：已停止",
-      })
-    }
   },
 
-  onSelectTask(event) {
-    const id = event.currentTarget.dataset.id
-    const task = config.taskById(id)
-    this.setData({
-      taskId: task.id,
-      question: task.question,
-      tasks: decorateTasks(task.id),
+  onChooseTask() {
+    if (this.data.busy || this._recording || this._voiceStarting || this._transcribing) return
+    wx.showActionSheet({
+      itemList: config.TASKS.map((task) => task.label),
+      success: ({ tapIndex }) => {
+        const task = config.TASKS[tapIndex]
+        if (task) this._confirmWithFrame(task.label, task.question)
+      },
     })
-  },
-
-  onQuestionInput(event) {
-    this.setData({ question: event.detail.value })
   },
 
   onReplay() {
@@ -462,13 +478,7 @@ Page({
   },
 
   onOpenSettings() {
-    this._wantLive = this.data.liveOn
-    this.stopLive()
     wx.navigateTo({ url: "/pages/settings/settings" })
-  },
-
-  onToggleDebug() {
-    this.setData({ showDebug: !this.data.showDebug })
   },
 
   takePhoto(quality) {
@@ -482,8 +492,8 @@ Page({
     })
   },
 
-  async captureAndInfer(mode, spokenText) {
-    if (this._inferring) {
+  async captureAndInfer(mode, spokenText = "", question = this.data.question) {
+    if (!this._visible || this._inference || (mode === "live" && (this.data.busy || !this.data.liveOn))) {
       return
     }
     if (!this.data.cameraReady) {
@@ -500,82 +510,89 @@ Page({
       return
     }
 
-    const spoken = spokenText || ""
-    this._inferring = true
+    const version = this._frameVersion
+    const inference = this._captureAndInfer(mode, spokenText, question, version)
+    this._inference = inference
+    try {
+      await inference
+    } finally {
+      this._inference = null
+      const next = this._pendingConfirm
+      this._pendingConfirm = null
+      if (next && this._visible) {
+        this.setData({ busy: false })
+        this._confirmWithFrame(next.spokenText, next.question)
+      }
+    }
+  },
+
+  async _captureAndInfer(mode, spokenText, question, version) {
     const isPrecise = mode === "precise"
+    const isCurrent = () => this._visible && version === this._frameVersion
     this.setData({
       busy: isPrecise,
       statusText: isPrecise ? "正在精确确认" : this.data.liveOn ? "实时辅助中，正在识别" : "正在识别",
       statusLabel: isPrecise ? "当前状态：正在精确确认" : "当前状态：正在识别",
+      resultStatus: isPrecise && this.data.result ? "正在精确确认" : this.data.resultStatus,
     })
 
+    let failed = false
     try {
       const filePath = await this.takePhoto(isPrecise ? "high" : "normal")
       const distanceBand = await depth.estimateDistanceBand(filePath, {
         enabled: this.settings.enableDepth,
       })
+      if (!isCurrent()) return
       const payload = await api.infer(this.settings, filePath, {
-        question: this.data.question,
+        question,
         mode,
         modelProfile: this.settings.modelProfile,
         distanceBand,
         sessionId: this._sessionId || config.getSessionId(),
         userId: config.getUserId(),
-        spokenText: spoken,
+        spokenText,
         tofMm: this._sensors && this._sensors.tof ? this._tofMm || "" : "",
       })
-      this.handleInferPayload(payload, mode)
+      if (isCurrent()) this.handleInferPayload(payload, mode)
     } catch (error) {
-      if (error && error.code === 429) {
-        return
-      }
+      if (!isCurrent() || (error && error.code === 429 && !isPrecise)) return
+      failed = true
       if (isPrecise) {
         a11y.showError("识别失败", error.message || "请检查服务器地址、口令和网络。")
       }
       this.setData({
         statusText: this.data.liveOn ? "实时辅助中，上次识别失败" : "识别失败",
         statusLabel: this.data.liveOn ? "当前状态：实时辅助中，上次识别失败" : "当前状态：识别失败",
+        resultStatus: this.data.result ? "识别失败，显示上次结果" : "",
       })
     } finally {
-      this._inferring = false
-      const liveOn = this.data.liveOn
-      const current = this.data.statusText
-      const keep = current.indexOf("失败") >= 0
-      const hunting = shortGoal(this._mainTaskText || this.data.mainTaskText)
-      const liveStatus = hunting ? `正在帮你找${hunting}` : "实时辅助中"
-      this.setData({
-        busy: false,
-        statusText: liveOn ? liveStatus : keep ? current : hunting ? `正在帮你找${hunting}` : "已停止",
-        statusLabel: liveOn
-          ? `当前状态：${liveStatus}`
-          : keep
-            ? `当前状态：${current}`
-            : hunting
-              ? `当前状态：正在帮你找${hunting}`
-              : "当前状态：已停止",
-      })
+      if (isCurrent() && isPrecise) this.setData({ busy: false })
+      if (isCurrent() && !failed && !this._pendingConfirm) {
+        const hunting = shortGoal(this._mainTaskText || this.data.mainTaskText)
+        const status = hunting ? `正在帮你找${hunting}` : this.data.liveOn ? "实时辅助中" : "已停止"
+        this.setData({
+          statusText: status,
+          statusLabel: `当前状态：${status}`,
+        })
+      }
     }
   },
 
   handleInferPayload(payload, mode) {
-    if (!payload) {
-      return
+    if (!payload || payload.status === "error" || !payload.result) {
+      throw new Error((payload && payload.error) || "没有可用的识别结果，请再试一次。")
     }
-    if (payload.status === "error") {
-      throw new Error(payload.error || "远程模型调用失败")
-    }
-    const result = payload.result || null
+    const result = payload.result
     const now = Date.now()
-    const announcement = result
-      ? a11y.buildResultAnnouncement(result)
-      : "结果无法解析，请再试一次。"
-    const speech = result ? result.speech || announcement : "请再试一次。"
+    const highRisk = result.risk_level === "high"
+    const announcement = a11y.buildResultAnnouncement(result)
+    const speech = highRisk && !announcement.startsWith("注意") ? `注意，${announcement}` : announcement
     if (payload.sensors && typeof payload.sensors.camera === "boolean") {
       this._sensors = payload.sensors
     }
     config.saveHighlights()
     const task = payload.task || {}
-    const mainTask = task.main_task || (result && result.main_task) || this.data.mainTaskText || ""
+    const mainTask = task.main_task !== undefined ? task.main_task : result.main_task || this.data.mainTaskText || ""
     const speakNow =
       mode === "precise" ||
       a11y.shouldSpeak(this._lastResult, result, this._lastSpeakAt, now)
@@ -584,23 +601,12 @@ Page({
     const patch = {
       result,
       resultSpeech: speech,
-      memoryNow: mainTask || "还没有",
-      riskClass: result ? `risk-${result.risk_level}` : "",
-      riskText: result ? a11y.riskLabel(result.risk_level) : "",
-      confidenceText: result ? a11y.confidenceLabel(result.confidence) : "",
-      obstacleText: result ? a11y.joinObstacles(result.obstacles) : "",
-      distanceBandText: (result && result.distance_band) || "无法判断",
+      riskClass: highRisk ? "risk-high" : "",
+      resultStatus: "",
       mainTaskText: mainTask,
-      debugStatus: payload.status || "",
-      debugLatency: payload.latency_ms != null ? `${payload.latency_ms} 毫秒` : "",
-      debugProfile: payload.profile || "",
-      debugModel: payload.model || "",
-      debugRaw: payload.raw_answer || payload.error || "",
     }
     if (task.intent) {
-      patch.taskId = task.intent
       patch.question = task.question || this.data.question
-      patch.tasks = decorateTasks(task.intent)
     }
     this._mainTaskText = mainTask
     const hunting = shortGoal(mainTask)
@@ -608,18 +614,15 @@ Page({
       patch.statusText = `正在帮你找${hunting}`
       patch.statusLabel = `当前状态：正在帮你找${hunting}`
     }
-    let spoken = wrapTaskSpeech(task.decision, mainTask, speech)
+    const spoken = highRisk ? speech : wrapTaskSpeech(task.decision, mainTask, speech)
     if (speakNow) {
       this._lastSpeakAt = now
       patch.resultAnnouncement = spoken
-      patch.spokenLive = spoken
       patch.resultSpeech = spoken
     }
     this.setData(patch)
 
-    if (result) {
-      a11y.vibrateForRisk(result.risk_level)
-    }
+    a11y.vibrateForRisk(result.risk_level)
     if (speakNow) {
       tts.speak(this.settings, spoken)
     }

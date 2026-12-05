@@ -75,7 +75,7 @@ flowchart TD
   infer[只调用主视觉模型]
   clean[收成方向风险和一句短话]
   live{是实时帧?}
-  stable[和上一帧比避免左右来回改口]
+  stable[巡视时参考上一帧，任务和高风险使用当前帧]
   save[写回主任务]
   speak[读给用户]
 
@@ -180,9 +180,10 @@ python server.py --host 127.0.0.1 --port 8000
 软件测试在 `software/server` 里：
 
 ```powershell
+python -m pip install -r requirements-test.txt
 python -m unittest discover -s tests -v
 ```
 
-这 53 项不调用真实模型。它们看口令、丢帧、主任务四种判定、闲聊不改寻找、句子里不出现米、眼镜页文件是否还在。改 `software/server/` 的 Pull Request 会在 GitHub 上跑同一组测试。
+测试使用模拟数据，覆盖口令、主任务判定、闲聊、播报和眼镜页。改 `software/server/` 的 Pull Request 会在 GitHub 上跑同一组测试。
 
 硬件样机按 [hardware/tests/bringup-checklist.md](hardware/tests/bringup-checklist.md) 填写记录。没有样机就在 Pull Request 里写「未上机」。真机还要听两件事：说完「找可乐」后下一帧仍在找可乐；高风险先听到「注意」。

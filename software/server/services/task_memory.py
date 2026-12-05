@@ -101,12 +101,12 @@ class TaskMemoryStore:
         sid = (session_id or "").strip()
         if not sid:
             return None
-        now = time.time()
+        cutoff = time.time() - TTL_SECONDS
         with self._lock:
-            self._cleanup_locked(now)
+            self._cleanup_locked(cutoff)
             item = self._memory.get(sid)
             if item is None and self._conn is not None:
-                item = self._load_locked(sid)
+                item = self._load_locked(sid, cutoff)
                 if item:
                     self._memory[sid] = item
             return item
@@ -131,26 +131,34 @@ class TaskMemoryStore:
                 self._conn.close()
                 self._conn = None
 
-    def _cleanup_locked(self, now: float) -> None:
-        expired = [
-            sid for sid, item in self._memory.items() if now - (item.updated_at or 0) > TTL_SECONDS
-        ]
+    def _cleanup_locked(self, cutoff: float) -> None:
+        expired = [sid for sid, item in self._memory.items() if item.updated_at < cutoff]
         for sid in expired:
             self._memory.pop(sid, None)
-            if self._conn is not None:
-                self._conn.execute("DELETE FROM task_memory WHERE session_id = ?", (sid,))
         if expired and self._conn is not None:
+            self._conn.executemany(
+                "DELETE FROM task_memory WHERE session_id = ? AND updated_at < ?",
+                ((sid, cutoff) for sid in expired),
+            )
             self._conn.commit()
 
-    def _load_locked(self, session_id: str) -> Optional[TaskMemory]:
+    def _load_locked(self, session_id: str, cutoff: float) -> Optional[TaskMemory]:
         row = self._conn.execute(
-            "SELECT payload_json FROM task_memory WHERE session_id = ?",
+            "SELECT payload_json, updated_at FROM task_memory WHERE session_id = ?",
             (session_id,),
         ).fetchone()
         if not row:
             return None
+        payload, updated_at = row
+        if updated_at < cutoff:
+            self._conn.execute(
+                "DELETE FROM task_memory WHERE session_id = ? AND updated_at < ?",
+                (session_id, cutoff),
+            )
+            self._conn.commit()
+            return None
         try:
-            data = json.loads(row[0])
+            data = json.loads(payload)
         except (TypeError, ValueError):
             return None
         if not isinstance(data, dict):
@@ -162,7 +170,7 @@ class TaskMemoryStore:
             main_task=str(data.get("main_task") or ""),
             question=str(data.get("question") or ""),
             utterances=list(data.get("utterances") or []),
-            updated_at=float(data.get("updated_at") or 0),
+            updated_at=updated_at,
             done=bool(data.get("done")),
         )
 

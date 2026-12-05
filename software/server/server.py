@@ -308,19 +308,24 @@ def create_app(
                                 past,
                                 str(result.parsed.get(key) or ""),
                             )
+                # 任务完成只看当前帧给出的结构化位置。
+                found = bool(result.parsed) and kind == "task" and object_found(result.parsed, revision.intent)
+                live_key = _device_key(token_id, sid)
+                can_reuse = bool(result.parsed) and kind == "watch" and result.parsed.get("risk_level") != "high"
+                if not can_reuse:
+                    LIVE_LAST.pop(live_key, None)
                 if infer_mode == "live" and kind in {"task", "watch"} and result.parsed:
-                    live_key = _device_key(token_id, sid)
-                    prev = LIVE_LAST.get(live_key) or {}
+                    prev = (LIVE_LAST.get(live_key) or {}) if can_reuse else {}
                     result.parsed = stabilize_live_result(
                         result.parsed,
                         prev.get("direction", ""),
                         prev.get("speech", ""),
                     )
-                    LIVE_LAST[live_key] = {
-                        "direction": str(result.parsed.get("direction") or ""),
-                        "speech": str(result.parsed.get("speech") or result.parsed.get("action") or ""),
-                    }
-                found = bool(result.parsed) and kind == "task" and object_found(result.parsed, revision.intent)
+                    if can_reuse:
+                        LIVE_LAST[live_key] = {
+                            "direction": str(result.parsed.get("direction") or ""),
+                            "speech": str(result.parsed.get("speech") or result.parsed.get("action") or ""),
+                        }
                 if found and result.parsed is not None:
                     result.parsed["task_decision"] = "done"
                 if kind == "task" and (task_spoken or revision.main_task):

@@ -145,9 +145,16 @@ def stabilize_live_result(
     if not parsed:
         return parsed
     result = dict(parsed)
-    direction = str(result.get("direction") or UNKNOWN_DIRECTION)
     speech = str(result.get("speech") or result.get("action") or "")
-    risk = str(result.get("risk_level") or "")
+    if result.get("risk_level") == "high":
+        if not speech.startswith("注意"):
+            warning = "注意，当前画面可能存在较高风险。"
+            speech = warning + (speech.strip() or "请停下确认。")
+        result["speech"] = speech
+        result["action"] = speech
+        return result
+
+    direction = str(result.get("direction") or UNKNOWN_DIRECTION)
     if not is_known_direction(direction):
         hinted = direction_from_text(speech)
         if is_known_direction(hinted):
@@ -161,7 +168,7 @@ def stabilize_live_result(
     current_uncertain = is_uncertain_speech(speech) or not cleaned
 
     # 实时巡视：套话或方向不清时，宁可复用上一句，也不每 2.5 秒念“不确定”。
-    if risk != "high" and previous_ok and current_uncertain:
+    if previous_ok and current_uncertain:
         result["speech"] = previous_speech
         result["action"] = previous_speech
         return result

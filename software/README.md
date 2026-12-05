@@ -12,6 +12,7 @@
 本地测试（在 `server` 目录）：
 
 ```powershell
+python -m pip install -r requirements-test.txt
 python -m unittest discover -s tests -v
 ```
 

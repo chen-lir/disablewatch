@@ -1,51 +1,60 @@
-
 <!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#0b151a">
-  <meta name="description" content="看见下一步是一款面向盲人和低视力用户的随身视觉辅助。体验在手机取景画面上滑动、说话和精确确认。">
-  <title>看见下一步｜滑一下，听见下一步</title>
+  <meta name="theme-color" content="#f7f0e5">
+  <meta name="description" content="从货架前的一次寻找，了解面向盲人和低视力用户的视觉辅助项目「看见下一步」。">
+  <title>货架前的一次寻找｜看见下一步</title>
   <link rel="icon" href="./assets/mark.png" type="image/png">
   <link rel="stylesheet" href="./style.css">
   <script src="./demo.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
-  <header class="mast">
-    <div class="container mast-row">
-      <a class="brand" href="./index.html" aria-label="看见下一步首页">
-        <img src="./assets/mark.png" alt="" width="36" height="36">
-        <span>看见下一步 <small lang="en">SEE NEXT STEP</small></span>
-      </a>
-      <nav aria-label="页面导航">
-        <a href="#viewfinder">软件演示</a>
-        <a href="#accessibility">交互设计</a>
-        <a href="#hardware">眼镜方案</a>
-      </nav>
-    </div>
+  <header class="container mast">
+    <a class="brand" href="./index.html"><span>看见下一步</span><small lang="en">See Next Step</small></a>
+    <nav aria-label="页面导航">
+      <a href="#demo">软件体验</a>
+      <a href="#hardware">眼镜方案</a>
+      <a href="./poster.pdf">路演海报</a>
+    </nav>
   </header>
   <main id="main">
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="container hero-layout">
-        <div class="hero-copy">
-          <p class="eyebrow">面向盲人和低视力用户的随身视觉辅助</p>
-          <h1 id="hero-title">滑一下，<br><strong>听见下一步。</strong></h1>
-          <p class="lead">软件把整块取景画面用作手势区。手指可以从画面任意位置起滑，减少找准按钮和精确点按的负担。</p>
+    <section class="container feature" aria-labelledby="hero-title">
+      <div class="feature-text">
+        <p class="eyebrow">一次超市购物的情境演示</p>
+        <h1 id="hero-title">货架前，<br><em>「香蕉在哪？」</em></h1>
+        <p class="lead">看不清货架和价签时，先听到商品在哪一侧，寻找就有了方向。看见下一步为盲人和低视力用户设计，用眼镜或手机取景，把看到的信息转成一句语音提示。</p>
+        <a class="button primary" href="#viewfinder">试试手机上的滑动</a>
+      </div>
+      <figure class="feature-photo">
+        <div class="photo-frame"><img src="./assets/shelf.webp" width="960" height="640" alt="超市生鲜区的货架，香蕉挂在成排蔬果和价签上方。"></div>
+        <figcaption><span>超市生鲜区</span><span>取景示意</span></figcaption>
+      </figure>
+      <aside class="sample-quote" aria-label="模拟播报">
+        <span>模拟播报</span>
+        <blockquote>「香蕉在你正前方，挂在货架上方。」</blockquote>
+      </aside>
+    </section>
+
+    <section class="demo-band" id="demo" aria-labelledby="demo-title">
+      <div class="container demo-layout">
+        <div class="demo-copy">
+          <p class="eyebrow">手机软件体验</p>
+          <h2 id="demo-title">在取景画面上，<br>用手势说出目标。</h2>
+          <p>整块取景画面都能滑动。看不清小按钮位置时，手指可以从画面任意位置起滑，语音反馈会说明当前状态。</p>
           <dl class="gesture-guide" id="gesture-guide">
             <div><dt><span aria-hidden="true">↑</span>上滑</dt><dd>开启视觉识别。再上滑，精确确认。</dd></div>
             <div><dt><span aria-hidden="true">←</span>左滑按住</dt><dd>进入语音识别。松手提交并返回视觉识别。</dd></div>
             <div><dt><span aria-hidden="true">↓</span>下滑</dt><dd>关闭识别。</dd></div>
           </dl>
-          <div class="hero-actions">
-            <button class="button primary" id="speech-toggle" type="button" aria-pressed="false">开启演示播报</button>
-            <a class="button secondary" href="./poster.pdf">查看路演海报</a>
-          </div>
+          <button class="button primary" id="speech-toggle" type="button" aria-pressed="false">开启演示播报</button>
           <p class="speech-note" id="speech-note" role="status"></p>
+          <p class="assist-note">使用系统读屏时，可在取景器右上角「设置」使用带文字标签的按钮。</p>
         </div>
         <figure class="demo-stage">
-          <figcaption class="stage-label"><span>手机软件演示</span><span>模拟场景</span></figcaption>
+          <figcaption class="stage-label"><strong>手机取景器</strong><span>模拟画面与识别</span></figcaption>
           <div class="phone" id="viewfinder" tabindex="0" role="group" aria-label="手机取景手势区" aria-describedby="gesture-guide demo-help" data-mode="off">
             <img class="feed" src="./assets/shelf.webp" alt="">
             <div class="camera-grid" aria-hidden="true"></div>
@@ -55,71 +64,52 @@
             </div>
             <div class="phone-bottom">
               <section class="history" aria-labelledby="history-title">
-                <h2 id="history-title">指令</h2>
+                <h3 id="history-title">指令</h3>
                 <p id="empty-history">语音指令会显示在这里。</p>
                 <ol id="command-history" hidden></ol>
               </section>
               <p id="phone-hint" class="phone-hint">在画面上滑，开始视觉识别</p>
             </div>
           </div>
-          <p class="demo-help" id="demo-help">在手机画面内滑动或拖动鼠标。也可按方向键、空格，或打开「设置」操作。</p>
+          <p class="demo-help" id="demo-help">在画面内滑动或拖动鼠标。也可用上下方向键与空格。</p>
           <p class="sr-only" id="announcement" role="status" aria-atomic="true"></p>
         </figure>
       </div>
     </section>
-    <section id="accessibility" class="section container" aria-labelledby="accessibility-title">
-      <header class="section-heading">
-        <p class="eyebrow">无障碍交互</p>
-        <h2 id="accessibility-title">手指只需要知道往哪滑。</h2>
-      </header>
-      <div class="access-grid">
-        <article><span aria-hidden="true" class="access-icon target-icon"></span><h3>操作范围更大</h3><p>手势从整个取景区识别，起点不固定。看不清小按钮的用户也能在屏幕中央或边缘开始操作。</p></article>
-        <article><span aria-hidden="true" class="access-icon direction-icon">↑<br>← ↓</span><h3>手势方向固定</h3><p>上滑看，左滑说，下滑停。手指松开后返回视觉识别，识别中再次上滑可确认刚才看到的画面。</p></article>
-        <article><span aria-hidden="true" class="access-icon sound-icon"><i></i><i></i><i></i><i></i><i></i></span><h3>状态听得见</h3><p>开启演示播报后，模式变化与识别结果会朗读。界面同时显示状态、转写和最近指令。</p></article>
+    <section class="container moments" aria-labelledby="moments-title">
+      <div>
+        <p class="eyebrow">同一趟购物</p>
+        <h2 id="moments-title">从货架到收银台。</h2>
       </div>
-      <p class="assist-note">使用系统读屏时，可能由读屏接管单指滑动。可打开取景器右上角「设置」使用有文字标签的按钮，或用键盘操作。</p>
+      <dl class="moments-list">
+        <div><dt>找商品</dt><dd>说出想找的东西。识别结合当前画面，用正前方、左侧等相对方位提示。</dd></div>
+        <div><dt>读价签</dt><dd>对准价签再上滑确认。字太小或画面不清时，系统提示重新对准。</dd></div>
+        <div><dt>找收银台</dt><dd>换一句指令，继续寻找新的目标。遇到可能的风险时，先听到提醒。</dd></div>
+      </dl>
     </section>
-    <section class="section flow-band" aria-labelledby="flow-title">
-      <div class="container">
-        <header class="section-heading">
-          <p class="eyebrow">软件流程</p>
-          <h2 id="flow-title">从一句话，到一次明确提示。</h2>
-        </header>
-        <ol class="flow">
-          <li><h3>录入目标</h3><p>左滑并保持按住。松手后，语音转为文字，指令进入列表。</p><blockquote>「帮我找香蕉」</blockquote></li>
-          <li><h3>结合当前画面</h3><p>寻找指令使用眼镜或手机当前画面。连续帧沿用目标，闲聊走独立的文本路径。</p><blockquote>正在寻找香蕉</blockquote></li>
-          <li><h3>确认与播报</h3><p>再上滑精确确认。系统用相对方位给出短句，遇到风险先提醒。</p><blockquote>「香蕉在你正前方，挂在货架上方。」</blockquote></li>
-        </ol>
-      </div>
-    </section>
-    <section class="section container hardware" id="hardware" aria-labelledby="hardware-title">
-      <figure class="hardware-figure">
-        <img src="./assets/prototype.webp" alt="鼻梁中央设有相机的眼镜，镜腿通过软线与挂脖电池环相连" width="1120" height="768" loading="lazy">
+    <section class="container hardware" id="hardware" aria-labelledby="hardware-title">
+      <figure class="hardware-image">
+        <img src="./assets/prototype.webp" width="1120" height="768" loading="lazy" alt="鼻梁附近设有镜头的眼镜，通过软线连接挂脖电池环。">
         <figcaption>眼镜与挂脖电池 · 结构概念图</figcaption>
       </figure>
-      <div class="hardware-copy">
-        <p class="eyebrow">硬件设计</p>
-        <h2 id="hardware-title">镜头在眼前。<br>电池在颈后。</h2>
-        <p>眼位摄像头随头部朝向取景。手机连接眼镜并负责语音输入与播报，云端网关负责识别。</p>
-        <dl class="specs">
-          <div><dt>48 克级</dt><dd>镜架设计目标</dd></div>
-          <div><dt>6–10 小时</dt><dd>方案续航目标</dd></div>
-        </dl>
-        <p class="muted">重量与续航为设计目标，待硬件实测。</p>
+      <div>
+        <p class="eyebrow">佩戴与取景</p>
+        <h2 id="hardware-title">转向货架，<br>镜头也跟着转。</h2>
+        <p>镜头设在眼位附近，主要电池放在颈后。手机接收眼镜的画面，负责语音输入和播报。没有眼镜时，也可以用手机取景体验。</p>
       </div>
     </section>
-    <section class="section closing" aria-labelledby="closing-title">
-      <div class="container closing-inner">
-        <div><p class="eyebrow">路演资料</p><h2 id="closing-title">把软件演示带上台。</h2><p>演示取景与识别结果均为模拟内容。实际使用中，导盲杖照常使用。</p></div>
-        <div class="hero-actions"><a class="button primary" href="./poster.pdf" download>下载 A3 海报</a><a class="button secondary" href="https://github.com/visionary078/disablewatch">查看项目</a></div>
-      </div>
+    <section class="container materials" aria-labelledby="materials-title">
+      <div><p class="eyebrow">路演资料</p><h2 id="materials-title">网站与海报</h2><p>软件演示可离线体验。实际使用中，导盲杖照常使用。</p></div>
+      <a class="button primary" href="./poster.pdf" download>下载 A3 海报</a>
     </section>
   </main>
-  <footer class="site-footer"><div class="container"><span>看见下一步 · 智能眼镜项目</span><a href="https://commons.wikimedia.org/wiki/File:Produce_displayed_for_sale_at_Syracuse_Cooperative_Market,_Salt_City_Market,_Syracuse,_New_York_-_20230309.jpg">货架照片：Andre Carrotflower · CC BY-SA 4.0（缩放与裁切）</a></div></footer>
+  <footer class="container site-footer">
+    <a href="https://github.com/visionary078/disablewatch">查看项目代码</a>
+    <a href="https://commons.wikimedia.org/wiki/File:Produce_displayed_for_sale_at_Syracuse_Cooperative_Market,_Salt_City_Market,_Syracuse,_New_York_-_20230309.jpg">取景照片 Andre Carrotflower · CC BY-SA 4.0（缩放与裁切）</a>
+  </footer>
   <dialog id="settings" aria-labelledby="settings-title">
     <form method="dialog">
       <h2 id="settings-title">演示设置</h2>
-      <p>这些按钮与取景区手势对应。</p>
       <label class="scene-picker" for="scene">模拟语音指令
         <select id="scene">
           <option value="produce">帮我找香蕉</option>

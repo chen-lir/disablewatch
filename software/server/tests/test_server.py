@@ -153,6 +153,10 @@ class ServerMiniProgramTests(unittest.TestCase):
         self.assertEqual(poster.status_code, 200)
         self.assertIn("application/pdf", poster.headers["content-type"])
         self.assertTrue(poster.content.startswith(b"%PDF-"))
+        poster_image = self.client.get("/roadshow/poster.png")
+        self.assertEqual(poster_image.status_code, 200)
+        self.assertIn("image/png", poster_image.headers["content-type"])
+        self.assertTrue(poster_image.content.startswith(b"\x89PNG\r\n\x1a\n"))
 
     def test_glasses_look_page_is_served(self):
         page = self.client.get("/glasses/look.html")

@@ -4,7 +4,7 @@
 
 ## 路演网站
 
-访问 `/roadshow/` 体验取景区的上滑、左滑按住与下滑，或下载 A3 竖版海报。路演页面使用模拟场景和识别结果，不需要业务口令或摄像头权限。也可直接打开 [路演首页](static/roadshow/index.html) 离线演示。海报源文件和打印方式见 [路演目录说明](static/roadshow/README.md)。
+访问 `/roadshow/` 查看人文纪实路演网站，体验取景区的上滑、左滑按住与下滑。A3 竖版海报提供 [PDF](static/roadshow/poster.pdf) 和 [PNG](static/roadshow/poster.png)。路演页面使用模拟场景和识别结果，不需要业务口令或摄像头权限。也可直接打开 [路演首页](static/roadshow/index.html) 离线演示。海报源文件和打印方式见 [路演目录说明](static/roadshow/README.md)。
 
 ## 现在与本地模型完全解耦
 

@@ -142,6 +142,18 @@ class ServerMiniProgramTests(unittest.TestCase):
         redirect = self.client.get("/glasses", follow_redirects=False)
         self.assertIn(redirect.status_code, (301, 302, 307, 308))
 
+    def test_roadshow_page_and_print_poster_are_public(self):
+        redirect = self.client.get("/roadshow", follow_redirects=False)
+        self.assertEqual(redirect.status_code, 307)
+        self.assertEqual(redirect.headers["location"], "/roadshow/")
+        page = self.client.get("/roadshow/")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("手机取景手势区", page.text)
+        poster = self.client.get("/roadshow/poster.pdf")
+        self.assertEqual(poster.status_code, 200)
+        self.assertIn("application/pdf", poster.headers["content-type"])
+        self.assertTrue(poster.content.startswith(b"%PDF-"))
+
     def test_glasses_look_page_is_served(self):
         page = self.client.get("/glasses/look.html")
         self.assertEqual(page.status_code, 200)

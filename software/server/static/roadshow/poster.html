@@ -1,0 +1,109 @@
+
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>看见下一步｜A3 路演海报</title>
+  <style>
+    @page { size: A3 portrait; margin: 0; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body { font: 21px/1.55 "Inter", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; background: #0c181e; }
+    .poster {
+      width: 297mm; height: 420mm; padding: 55px 62px 50px;
+      background: radial-gradient(ellipse at 80% 34%, #294b50, #142932 40%, transparent 69%), #0c181e;
+      color: #f0fbfa; display: grid; grid-template-rows: auto 1fr auto auto; gap: 29px;
+      overflow: hidden; print-color-adjust: exact; -webkit-print-color-adjust: exact;
+    }
+    h1, h2, p, dl, dd, ol, figure { margin: 0; }
+    img { display: block; }
+    a { color: inherit; text-underline-offset: 3px; }
+    .mast { display: flex; justify-content: space-between; align-items: center; gap: 30px; padding-bottom: 24px; border-bottom: 1px solid #63858b; }
+    .brand { display: flex; align-items: center; gap: 16px; font-weight: 830; font-size: 34px; line-height: 1.2; }
+    .brand img { width: 57px; height: 57px; border: 1px solid #6b9d90; border-radius: 11px; }
+    .brand small { display: block; font: 700 13px/1.45 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .12em; color: #c6dedf; margin-top: 4px; }
+    .mast>p { color: #a2f3d1; font-weight: 740; }
+    .main { display: grid; min-height: 0; gap: 26px; grid-template-columns: 1.14fr .86fr; align-items: center; }
+    .main-copy { min-width: 0; padding: 6px 0; }
+    .kicker { color: #a2f3d1; font-size: 19px; font-weight: 780; letter-spacing: .14em; }
+    h1 { font-size: 101px; letter-spacing: -.075em; font-weight: 860; line-height: 1.03; margin-top: 16px; }
+    h1 strong { color: #a2f3d1; font-weight: inherit; }
+    .main-copy>p:not(.kicker) { margin-top: 26px; max-width: 21em; font-size: 25px; color: #d4e7e8; line-height: 1.65; }
+    .hardware { margin-top: 31px; padding: 12px 24px 21px; width: 94%; border: 1px solid #547c80; border-radius: 11px; background: radial-gradient(ellipse at 58% 36%,#9ebbb5,#527476 53%,#254751 92%); }
+    .hardware img { width: 100%; height: 236px; object-fit: contain; filter: drop-shadow(0 10px 12px #10262f66); }
+    .hardware figcaption { background: #13252c; color: #f1faf9; display: grid; gap: 2px; padding: 8px 11px; border-radius: 6px; font-size: 17px; }
+    .hardware figcaption strong { font-size: 21px; }
+    .stage {
+      border: 1px solid #5e8389; border-radius: 14px; padding: 18px 19px 13px; min-width: 0;
+      background: linear-gradient(#a1c9ce20 1px,transparent 1px),linear-gradient(90deg,#a1c9ce20 1px,transparent 1px),#1a3137;
+      background-size: 23px 23px,23px 23px,auto;
+    }
+    .stage figcaption { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 12px; font-size: 19px; font-weight: 740; color: #e3f6f5; }
+    .stage figcaption span:last-child { color: #a2f3d1; }
+    .phone { width: 100%; height: 648px; border: 7px solid #201829; border-radius: 28px; background: #211829; position: relative; isolation: isolate; overflow: hidden; color: #fff8ff; box-shadow: 0 0 0 1px #b4a4c1; }
+    .phone img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 47% center; filter: brightness(.92); }
+    .phone::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg,#1b1329a8,transparent 30%,transparent 46%,#140e1ceb 92%); z-index: -1; }
+    .phone-top { position: absolute; top: 17px; inset-inline: 16px; display: flex; justify-content: space-between; align-items: center; }
+    .phone-top span { border: 1px solid #b7a6c6; border-radius: 999px; background: #261c33; color: #fff7ff; padding: 7px 11px; font-size: 17px; font-weight: 750; }
+    .phone-top span:first-child::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #a2f3d1; margin-right: 8px; }
+    .phone-copy { position: absolute; inset: auto 16px 18px; display: grid; gap: 10px; }
+    .commands { border: 1px solid #ae9bbd; background: #231a2eef; border-radius: 13px; padding: 11px; font-size: 23px; line-height: 1.28; font-weight: 760; }
+    .commands p { font-size: 18px; color: #f6dbff; padding: 1px 5px 7px; }
+    .commands ol { list-style: none; padding: 0; }
+    .commands li { padding: 5px 7px; }
+    .commands li:first-child { background: #ecd7fa; color: #281834; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; }
+    .commands small { font-size: 14px; }
+    .result { background: #251b31; border: 1px solid #a290b2; border-radius: 8px; padding: 9px 10px; text-align: center; font-size: 17px; }
+    .photo-credit { margin-top: 12px; color: #deeeee; font-size: 14px; line-height: 1.35; }
+    .gestures { display: grid; grid-template-columns: repeat(3,1fr); gap: 13px; }
+    .gestures div { background: #14282d; padding: 19px 15px 18px; border: 1px solid #50777b; border-top: 2px solid #74bba4; border-radius: 8px; }
+    .gestures dt { color: #f1fbfa; font-size: 24px; font-weight: 820; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+    .gestures dt span { color: #a2f3d1; border: 1px solid #6db29d; border-radius: 6px; background: #1b3b41; display: inline-grid; place-items: center; min-width: 36px; min-height: 36px; font: 750 23px/1 "Segoe UI Symbol", sans-serif; }
+    .gestures dd { color: #d2e5e7; margin-top: 9px; font-size: 20px; line-height: 1.44; }
+    .foot { display: flex; justify-content: space-between; align-items: end; gap: 20px; border-top: 1px solid #60858c; padding-top: 21px; }
+    .foot p { color: #d4e6e7; font-size: 17px; max-width: 28em; }
+    .foot a { color: #a2f3d1; font-weight: 760; font-size: 17px; white-space: nowrap; }
+    @media screen { .poster { margin: 0 auto; } }
+  </style>
+</head>
+<body>
+  <main class="poster">
+    <header class="mast">
+      <div class="brand"><img src="./assets/mark.png" alt=""><span>看见下一步<small lang="en">SEE NEXT STEP</small></span></div>
+      <p>面向盲人和低视力用户的随身视觉辅助</p>
+    </header>
+    <div class="main">
+      <div class="main-copy">
+        <p class="kicker">滑动优先的手机软件</p>
+        <h1>滑一下，<br><strong>听见<br>下一步。</strong></h1>
+        <p>整块取景画面都能滑动。手指不必先找到小按钮，语音反馈会告诉你现在到了哪一步。</p>
+        <figure class="hardware">
+          <img src="./assets/prototype.webp" alt="眼镜和挂脖电池结构示意">
+          <figcaption><strong>眼位相机 · 挂脖供电</strong><span>概念设计。手机负责语音输入与播报。</span></figcaption>
+        </figure>
+      </div>
+      <figure class="stage">
+        <figcaption><span>手机软件演示</span><span>模拟场景</span></figcaption>
+        <div class="phone">
+          <img src="./assets/shelf.webp" alt="">
+          <div class="phone-top"><span>视觉识别中</span><span>设置</span></div>
+          <div class="phone-copy">
+            <div class="commands"><p>指令</p><ol><li><span>寻找香蕉</span><small>最新</small></li><li>识别价签</li><li>寻找收银台</li></ol></div>
+            <p class="result">听到「帮我找香蕉」</p>
+          </div>
+        </div>
+        <p class="photo-credit">货架照片：<a href="https://commons.wikimedia.org/wiki/File:Produce_displayed_for_sale_at_Syracuse_Cooperative_Market,_Salt_City_Market,_Syracuse,_New_York_-_20230309.jpg">Andre Carrotflower</a><br><a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> · 已裁切</p>
+      </figure>
+    </div>
+    <dl class="gestures" aria-label="三种手势">
+      <div><dt><span aria-hidden="true">↑</span>上滑</dt><dd>开启视觉识别。<br>再次上滑，精确确认。</dd></div>
+      <div><dt><span aria-hidden="true">←</span>左滑按住</dt><dd>进入语音识别。<br>松手提交并返回。</dd></div>
+      <div><dt><span aria-hidden="true">↓</span>下滑</dt><dd>关闭识别。<br>播报当前状态。</dd></div>
+    </dl>
+    <footer class="foot">
+      <p>设置提供有文字标签的按钮。导盲杖照常使用。</p>
+      <a href="https://github.com/visionary078/disablewatch">github.com/visionary078/disablewatch</a>
+    </footer>
+  </main>
+</body>
+</html>

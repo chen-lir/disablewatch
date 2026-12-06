@@ -68,6 +68,7 @@ NEXT_ROUTE: Dict[str, str] = {}
 TASK_STORE: Optional[TaskMemoryStore] = None
 GLASSES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "glasses")
 PHONE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "phone")
+ROADSHOW_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "roadshow")
 MONITOR_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "monitor")
 
 
@@ -972,6 +973,14 @@ def create_app(
             return RedirectResponse(url="/phone/", status_code=307)
 
         app.mount("/phone", StaticFiles(directory=PHONE_DIR, html=True), name="phone")
+
+    if os.path.isdir(ROADSHOW_DIR):
+
+        @app.get("/roadshow", include_in_schema=False)
+        def roadshow_entry():
+            return RedirectResponse(url="/roadshow/", status_code=307)
+
+        app.mount("/roadshow", StaticFiles(directory=ROADSHOW_DIR, html=True), name="roadshow")
 
     from services.mcp_api import install_mcp
     install_mcp(app, runner, required_token, upload_limit)
